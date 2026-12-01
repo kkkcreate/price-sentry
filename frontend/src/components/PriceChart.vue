@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import { money, timestamp, type Snapshot } from '../domain'
-const props = defineProps<{ history: readonly Snapshot[]; target?: number | null; compact?: boolean }>()
+const props = defineProps<{ history: readonly Snapshot[]; target?: number | null; compact?: boolean; demo?: boolean }>()
 const hover = shallowRef<number | null>(null)
 const domain = computed(() => {
   const values = props.history.map(h => h.price)
@@ -20,7 +20,7 @@ const active = computed(() => hover.value === null ? null : points.value[hover.v
   <div class="chart" :class="{ compact }">
     <div v-if="history.length < 2" class="chart-empty">采集到至少两条价格后，这里将展示趋势。</div>
     <template v-else>
-      <div v-if="!compact" class="chart-legend"><span><i /> {{ active ? `${timestamp(active.at)} · ¥${money(active.price)}` : '商品价格（演示）' }}</span><span v-if="target != null" class="target-legend">目标价 ¥{{ money(target) }}</span></div>
+      <div v-if="!compact" class="chart-legend"><span><i /> {{ active ? `${timestamp(active.at)} · ¥${money(active.price)}` : demo ? '商品价格（演示）' : '已获取的参考价' }}</span><span v-if="target != null" class="target-legend">目标价 ¥{{ money(target) }}</span></div>
       <svg viewBox="0 0 600 175" preserveAspectRatio="none" role="img" :aria-label="`价格走势，从${money(history[0].price)}元至${money(history.at(-1)!.price)}元`" @mouseleave="hover = null">
         <template v-if="!compact"><line v-for="row in [35, 75, 115, 155]" :key="row" x1="0" x2="600" :y1="row" :y2="row" stroke="#edf0f5" /><line v-if="target != null" x1="0" x2="600" :y1="y(target)" :y2="y(target)" stroke="#e4b66b" stroke-dasharray="6 5" /></template>
         <polygon :points="area" fill="#eff5ff" :opacity="compact ? 0 : 1" />

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { dropAmount, isReached, money, statusText, timestamp, type Product } from '../domain'
 import AppIcon from './AppIcon.vue'
-import ProductArt from './ProductArt.vue'
+import ProductImage from './ProductImage.vue'
 import PriceChart from './PriceChart.vue'
 const props = defineProps<{ products: readonly Product[]; allCount: number; group: string }>()
 const emit = defineEmits<{ detail: [id: string]; toggle: [id: string]; add: []; clearGroup: [] }>()
@@ -20,15 +20,15 @@ const visible = computed(() => props.products.filter(p =>
 </script>
 <template>
   <section class="panel product-panel">
-    <header class="section-heading"><div><h2>我的监控 <span class="count-pill">{{ allCount }}</span></h2><p>心动的商品，都在这里。</p></div><span class="subtle desktop-only">价格仅为演示，不代表平台实时售价</span></header>
+    <header class="section-heading"><div><h2>我的监控 <span class="count-pill">{{ allCount }}</span></h2><p>心动的商品，都在这里。</p></div><span class="subtle desktop-only">示例与解析结果分别标注；参考价以平台为准</span></header>
     <div class="list-tabs"><button v-for="tab in tabs" :key="tab.key" :class="{ selected: filter === tab.key }" @click="filter = tab.key">{{ tab.label }}<span v-if="tab.key === 'all'">{{ allCount }}</span></button></div>
     <div class="list-toolbar"><label class="search-input"><AppIcon name="search" :size="18" /><input v-model="search" placeholder="搜索商品名称、规格…" aria-label="搜索商品" /></label><select v-model="platform" aria-label="筛选平台"><option>全部平台</option><option>京东</option><option>淘宝</option><option>天猫</option></select><select v-model="sort" aria-label="商品排序"><option value="default">默认排序</option><option value="price">价格从低到高</option><option value="drop">降价最多优先</option></select><button v-if="group" class="group-filter" @click="emit('clearGroup')">{{ group }} <AppIcon name="close" :size="14" /></button></div>
     <div class="table-scroll"><table class="product-table"><thead><tr><th class="product-column">商品信息</th><th>当前价格 / 目标价</th><th>近30天趋势</th><th>监控状态</th><th class="action-column">操作</th></tr></thead><tbody>
       <tr v-for="p in visible" :key="p.id" :class="{ paused: !p.active }">
-        <td><div class="product-info"><button class="art-button" :aria-label="`查看${p.name}`" @click="emit('detail', p.id)"><ProductArt :kind="p.art" /></button><div class="product-copy"><button class="product-name" @click="emit('detail', p.id)">{{ p.name }}</button><p>{{ p.spec }}</p><div class="product-tags"><span class="platform" :class="p.platform === '京东' ? 'jd' : 'taobao'">{{ p.platform }}</span><span class="demo-label">{{ p.demo ? '示例' : '自添' }}</span><span v-if="p.promotion" class="promo-text"><AppIcon name="tag" :size="12" />{{ p.promotion }}</span></div></div></div></td>
-        <td><div class="price-line"><strong><small v-if="p.price !== null">¥</small>{{ money(p.price) }}</strong><span v-if="dropAmount(p)" class="price-drop">↓ {{ Math.round(dropAmount(p) / p.original! * 100) }}%</span></div><span class="target-price">目标 ¥{{ money(p.target) }}</span></td>
-        <td><PriceChart v-if="p.history.length > 1" :history="p.history" compact /><span v-else class="subtle">等待真实数据</span></td>
-        <td><span class="status" :class="!p.active ? 'neutral' : !p.demo ? 'pending' : p.status === 'off_shelf' ? 'off' : isReached(p) ? 'reached' : 'watching'"><i />{{ statusText(p) }}</span><span class="update-time">{{ p.demo ? timestamp(p.updatedAt) : '尚未开始采集' }}</span></td>
+        <td><div class="product-info"><button class="art-button" :aria-label="`查看${p.name}`" @click="emit('detail', p.id)"><ProductImage :kind="p.art" :src="p.resolution?.imageUrl" :alt="p.name" /></button><div class="product-copy"><button class="product-name" @click="emit('detail', p.id)">{{ p.name }}</button><p>{{ p.spec }}</p><div class="product-tags"><span class="platform" :class="p.platform === '京东' ? 'jd' : 'taobao'">{{ p.platform }}</span><span class="demo-label">{{ p.demo ? '示例' : p.resolution ? '已解析' : '自添' }}</span><span v-if="p.promotion" class="promo-text"><AppIcon name="tag" :size="12" />{{ p.promotion }}</span></div></div></div></td>
+        <td><div class="price-line"><strong><small v-if="p.price !== null">¥</small>{{ money(p.price) }}</strong><span v-if="dropAmount(p)" class="price-drop">↓ {{ Math.round(dropAmount(p) / p.original! * 100) }}%</span></div><span class="target-price">目标 ¥{{ money(p.target) }}</span><span v-if="p.resolution" class="update-time">{{ p.resolution.priceLabel }}</span></td>
+        <td><PriceChart v-if="p.history.length > 1" :history="p.history" :demo="p.demo" compact /><span v-else class="subtle">{{ p.price === null ? '等待价格数据' : '仅一次获取' }}</span></td>
+        <td><span class="status" :class="!p.active ? 'neutral' : !p.demo ? 'pending' : p.status === 'off_shelf' ? 'off' : isReached(p) ? 'reached' : 'watching'"><i />{{ statusText(p) }}</span><span class="update-time">{{ p.updatedAt ? timestamp(p.updatedAt) : '尚未获取信息' }}</span></td>
         <td><div class="row-actions"><button class="text-button" @click="emit('detail', p.id)">详情</button><button class="icon-button" :aria-label="`${p.active ? '暂停' : '恢复'}${p.name}`" :title="p.active ? '暂停监控' : '恢复监控'" @click="emit('toggle', p.id)"><AppIcon :name="p.active ? 'pause' : 'play'" :size="16" /></button></div></td>
       </tr>
     </tbody></table></div>

@@ -10,6 +10,7 @@ describe('商品链接与配置', () => {
   })
   it('接受分享短链但不假装完成远端解析', () => {
     expect(parseProductLink('复制 https://m.tb.cn/h.test 分享').short).toBe(true)
+    expect(parseProductLink('【淘宝】https://e.tb.cn/h.test?tk=example 商品').short).toBe(true)
     expect(parseProductLink('https://u.jd.com/test').short).toBe(true)
   })
   it.each(['https://jd.com.evil.com/123.html', 'https://jd.com@127.0.0.1/1.html', 'javascript:alert(1)', 'https://www.jd.com/', 'https://item.jd.com:8080/123.html'])('拒绝非商品或异常链接 %s', url => {

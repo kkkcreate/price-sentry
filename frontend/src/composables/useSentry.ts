@@ -1,6 +1,7 @@
 import { computed, onUnmounted, readonly, ref, shallowRef, watch } from 'vue'
 import { applySnapshot, createProduct, isState, type Preferences, type Product, type ProductInput } from '../domain'
 import { createSeed } from '../seed'
+import { resolveProduct } from '../resolution'
 
 const storageKey = 'price-sentry:v1'
 
@@ -40,11 +41,26 @@ export function useSentry() {
     const product = createProduct(input)
     if (products.value.some(p => p.key === product.key)) throw new Error('该商品和规格已在清单中，请直接修改现有监控。')
     state.value.products.unshift(product)
-    notify('已保存商品，等待接入真实数据源。')
+    notify(product.resolution ? '商品与解析结果已保存；持续监控尚未开启。' : '已保存商品链接和规则，可在详情中获取商品信息。')
   }
   function toggle(id: string) {
     const p = products.value.find(p => p.id === id)
     if (p) { p.active = !p.active; notify(p.active ? '已恢复监控配置。' : '已暂停此商品。') }
+  }
+  async function refresh(id: string) {
+    const product = products.value.find(p => p.id === id)
+    if (!product || product.demo) return
+    const result = await resolveProduct(product.url, 'auto', AbortSignal.timeout(65000))
+    const current = products.value.find(p => p.id === id)
+    if (!current) return
+    if (current.resolution && (current.resolution.externalId !== result.externalId || current.resolution.platform !== result.platform)) throw new Error('返回的商品编号或平台发生变化，请重新添加并核对。')
+    const normalized = createProduct({ url: result.url, name: current.name, spec: current.spec === '默认规格' ? '' : current.spec, group: current.group, target: current.target, resolution: result })
+    if (products.value.some(p => p.id !== id && p.key === normalized.key)) throw new Error('解析后的商品和规格已在清单中，请保留现有商品。')
+    if (!result.title && current.resolution?.title) { result.title = current.resolution.title; result.titleSource = current.resolution.titleSource }
+    current.url = normalized.url; current.key = normalized.key; current.platform = normalized.platform
+    current.resolution = result; current.price = result.price; current.promotion = result.promotion; current.updatedAt = result.fetchedAt
+    if (result.price !== null) current.history = [...current.history, { at: result.fetchedAt, price: result.price }].slice(-180)
+    notify('本次商品信息已更新；未开启自动监控或发送微信。')
   }
   function remove(id: string) {
     state.value.products = products.value.filter(p => p.id !== id)
@@ -81,5 +97,5 @@ export function useSentry() {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
     notify('监控清单已导出。')
   }
-  return { products, notices, unread, preferences: computed(() => state.value.preferences), storageError: readonly(storageError), toast: readonly(toast), add, toggle, remove, update, simulate, markRead, savePreferences, testNotice, exportData, notify }
+  return { products, notices, unread, preferences: computed(() => state.value.preferences), storageError: readonly(storageError), toast: readonly(toast), add, refresh, toggle, remove, update, simulate, markRead, savePreferences, testNotice, exportData, notify }
 }

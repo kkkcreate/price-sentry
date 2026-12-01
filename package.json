@@ -1,0 +1,14 @@
+{
+  "name": "price-sentry-project",
+  "private": true,
+  "version": "0.1.0",
+  "description": "价哨总项目入口，前后端独立安装和构建",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "test:frontend": "npm --prefix frontend test",
+    "test:backend": "npm --prefix backend test"
+  }
+}

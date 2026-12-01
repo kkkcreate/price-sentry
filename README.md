@@ -2,7 +2,7 @@
 
 商品价格、优惠活动及上下架状态监控项目。总目录为 `D:\code\price-sentry`，前后端是两个独立项目，方案、进度及变更记录集中保存在总目录的 `docs` 中。
 
-GitHub仓库：[kkkcreate/price-sentry](https://github.com/kkkcreate/price-sentry)，可见性为私有，主分支为 `main`。前端、后端和文档由同一个总仓库管理。
+GitHub仓库：[kkkcreate/price-sentry](https://github.com/kkkcreate/price-sentry)，可见性为公开，主分支为 `main`。前端、后端和文档由同一个总仓库管理。
 
 ## 项目目录
 
